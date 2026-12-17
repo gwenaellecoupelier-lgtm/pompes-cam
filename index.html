@@ -115,6 +115,7 @@ ul{padding-left:20px}
 .leg i{width:16px;height:16px;border-radius:5px;display:inline-block;border:2px solid transparent;background:var(--bg)}
 .leg i.pl{border-color:var(--line)}.leg i.miss{border-color:var(--red2);border-style:dashed}
 .danger{background:transparent;color:var(--red2);border:1px solid var(--red2)}
+.pair{font-size:14px;color:var(--mute);margin:16px 2px 6px;font-weight:700}.set.kg{grid-template-columns:44px minmax(0,1fr) 72px 64px}
 </style>
 </head>
 <body>
@@ -193,28 +194,39 @@ window.authLogout=()=>{raw.del('auth-current');location.reload()};
 <script>
 {
 // ---------- Contenu ----------
-const SESSIONS=[
- {id:'s1',name:'Séance 1',title:'Pectoraux et triceps',ex:[
-  {id:'pompes',n:'Pompes classiques',sets:4,t:'max',tip:'Garde 1 ou 2 répétitions en réserve. Corps gainé, poitrine jusqu’au sol.'},
-  {id:'pompes-dec',n:'Pompes pieds sur la chaise',sets:3,t:'8',tip:'Travaille le haut des pecs. Descends lentement.'},
-  {id:'dips',n:'Dips sur la chaise',sets:3,t:'10 à 12',tip:'Chaise contre un mur. Coudes vers l’arrière, pas vers l’extérieur.'},
-  {id:'pompes-ser',n:'Pompes diamant',sets:3,t:'8',tip:'Mains collées en losange sous la poitrine, coudes près du corps : cible les triceps. Trop dur ? Écarte un peu les mains.'}]},
- {id:'s2',name:'Séance 2',title:'Dos et biceps',ex:[
-  {id:'rowing',n:'Rowing penché (haltères 2 kg)',sets:4,t:'15',tip:'Dos plat, tire les coudes vers les hanches, serre les omoplates 1 s en haut.'},
-  {id:'superman',n:'Superman au sol',sets:3,t:'12',tip:'Lève bras et jambes, tiens 2 s en haut.'},
-  {id:'curl-lent',n:'Curls biceps, 3 s à la descente',sets:4,t:'15',tip:'Avec 2 kg, c’est la lenteur qui rend l’exercice dur.'},
-  {id:'marteau',n:'Curls marteau',sets:3,t:'12',tip:'Pouces vers le haut, coudes fixes.'}]},
- {id:'s3',name:'Séance 3',title:'Épaules et bras',ex:[
-  {id:'piquees',n:'Pompes piquées, fesses en l’air',sets:4,t:'8',tip:'Corps en V inversé, la tête descend entre les mains.'},
-  {id:'laterales',n:'Élévations latérales (2 kg)',sets:3,t:'15',tip:'Monte jusqu’à hauteur d’épaules, redescends en 3 s.'},
-  {id:'curl',n:'Curls biceps',sets:3,t:'15',tip:'Sans balancer le dos.'},
-  {id:'ext-tri',n:'Extensions triceps au-dessus de la tête',sets:3,t:'12',tip:'Un haltère à deux mains, coudes pointés vers le plafond.'}]},
- {id:'s4',name:'Séance 4',title:'Full body',ex:[
-  {id:'squats',n:'Squats',sets:3,t:'15',tip:'Talons au sol, fesses en arrière comme pour t’asseoir.'},
-  {id:'pompes4',n:'Pompes',sets:3,t:'max',tip:'Même règle : 1 ou 2 répétitions en réserve.'},
-  {id:'fentes',n:'Fentes',sets:3,t:'10 / jambe',tip:'Genou arrière qui frôle le sol, buste droit.'},
-  {id:'planche',n:'Planche',sets:3,t:'40 s',u:'s',tip:'Note le nombre de secondes tenues.'}]}
-];
+// ---------- Programme A / B (full body, dominante haut du corps) ----------
+const ROW_TIP='Sous une table lourde et stable (teste-la d’abord). Mains au bord, corps droit des talons aux épaules, tire la poitrine vers la table et serre les omoplates 1 s. Plus facile : genoux pliés.';
+const TPL={
+ leger:{
+  A:{title:'Full body : poussée, dos, épaules',ex:[
+   {id:'a-pompes',p:1,n:'Pompes',sets:3,t:'10 à 12',cat:'classique',tip:'Corps gainé, poitrine jusqu’au sol, 1 ou 2 répétitions en réserve.'},
+   {id:'row-table',p:1,n:'Rowing sous la table',sets:3,t:'max',tip:ROW_TIP},
+   {id:'a-piq',p:2,n:'Pompes piquées',sets:3,t:'6 à 8',cat:'piquee',tip:'Fesses en l’air, la tête descend entre les mains. Cible les épaules.'},
+   {id:'curl-lent',p:2,n:'Curls 2 kg, 4 s à la descente',sets:2,t:'15 à 20',tip:'Coudes collés, la lenteur compense le poids léger.'},
+   {id:'fentes',p:3,n:'Fentes',sets:2,t:'10 / jambe',tip:'Genou arrière qui frôle le sol, buste droit.'}]},
+  B:{title:'Full body : pecs, dos, bras',ex:[
+   {id:'b-diam',p:1,n:'Pompes diamant',sets:3,t:'6 à 10',cat:'diamant',tip:'Mains en losange sous la poitrine. Trop dur : sur les genoux.'},
+   {id:'row-table',p:1,n:'Rowing sous la table',sets:3,t:'max',tip:ROW_TIP},
+   {id:'dips',p:2,n:'Dips sur la chaise',sets:3,t:'5 à 8',tip:'Chaise contre un mur. Descends jusqu’à 90° aux coudes, coudes vers l’arrière. Tu apprends : reste propre.'},
+   {id:'lat-2',p:2,n:'Élévations latérales 2 kg',sets:2,t:'20',tip:'Monte jusqu’aux épaules, redescends en 3 s.'},
+   {id:'escalier',p:3,n:'Montées d’escalier avec le sac',sets:2,t:'12 / jambe',tip:'Sac rempli de livres, pousse sur la jambe du haut.'},
+   {id:'planche',p:3,n:'Planche',sets:1,t:'60 s',u:'s',tip:'Note les secondes tenues.'}]}},
+ halteres:{
+  A:{title:'Full body : poussée, dos, épaules',ex:[
+   {id:'a-pompes',p:1,n:'Pompes',sets:3,t:'8 à 15',cat:'classique',tip:'Au-delà de 15 propres, passe en pieds surélevés.'},
+   {id:'row-1bras',p:1,n:'Rowing 1 bras, haltère',sets:3,t:'8 à 12 / bras',kg:1,tip:'Main et genou sur la chaise, dos plat, tire le coude vers la hanche.'},
+   {id:'dev-epaules',p:2,n:'Développé épaules assis',sets:3,t:'8 à 12',kg:1,tip:'Assis dos droit, pousse au-dessus de la tête sans cambrer.'},
+   {id:'curl-h',p:2,n:'Curls haltères',sets:2,t:'10 à 12',kg:1,tip:'Coudes fixes, descente en 2 à 3 s.'},
+   {id:'goblet',p:3,n:'Squat gobelet',sets:2,t:'10 à 15',kg:1,tip:'Haltère contre la poitrine, descends cuisses parallèles, talons au sol.'}]},
+  B:{title:'Full body : pecs, dos, bras',ex:[
+   {id:'floor-press',p:1,n:'Développé couché au sol',sets:3,t:'8 à 12',kg:1,tip:'Allongé, coudes à 45°, descends jusqu’à toucher le sol avec les coudes.'},
+   {id:'row-table',p:1,n:'Rowing sous la table',sets:3,t:'max',tip:ROW_TIP},
+   {id:'lat-h',p:2,n:'Élévations latérales',sets:3,t:'12 à 20',kg:1,tip:'Poids léger (4 à 6 kg), pas d’élan.'},
+   {id:'ext-tri',p:2,n:'Extensions triceps au-dessus de la tête',sets:2,t:'10 à 15',kg:1,tip:'Un haltère à deux mains, coudes vers le plafond.'},
+   {id:'rdl',p:3,n:'Soulevé de terre jambes tendues',sets:2,t:'10 à 12',kg:1,tip:'Genoux légèrement fléchis, dos plat, descends les haltères le long des jambes.'},
+   {id:'planche',p:3,n:'Planche',sets:1,t:'60 s',u:'s',tip:'Note les secondes tenues.'}]}}};
+const SESSIONS=[];
+
 const WARM=['Rotations des bras, 30 s dans chaque sens','Jumping jacks, 1 min','10 pompes faciles sur les genoux'];
 const TIPS=[
  {h:'Progresser',p:['Chaque semaine, ajoute 1 ou 2 répétitions par série.','Quand tu dépasses 20 pompes d’affilée, passe aux pompes déclinées ou aux pompes en archer.','Fais les mouvements proprement plutôt que vite. Arrête-toi si tu as mal à une articulation.','Garde au moins un jour de repos entre deux blocs de séances : le muscle se construit pendant le repos.']},
@@ -224,7 +236,7 @@ const TIPS=[
 // Les sections du menu. Une section « Hygiène » pourra être ajoutée ici plus tard.
 // ---------- Muscles, catégories, profil ----------
 const MUS={pecs:'Pectoraux',delts:'Épaules',triceps:'Triceps',biceps:'Biceps',avantbras:'Avant-bras',abdos:'Abdos',dos:'Dos',lombaires:'Bas du dos',fessiers:'Fessiers',quadri:'Cuisses (avant)',ischios:'Cuisses (arrière)',mollets:'Mollets'};
-const EXM={pompes:['pecs','triceps','delts','abdos'],'pompes-dec':['pecs','delts','triceps'],dips:['triceps','pecs','delts'],'pompes-ser':['triceps','pecs'],rowing:['dos','biceps','delts'],superman:['lombaires','fessiers','dos'],'curl-lent':['biceps','avantbras'],marteau:['biceps','avantbras'],piquees:['delts','triceps'],laterales:['delts'],curl:['biceps','avantbras'],'ext-tri':['triceps'],squats:['quadri','fessiers','ischios'],pompes4:['pecs','triceps','delts','abdos'],fentes:['quadri','fessiers','ischios','mollets'],planche:['abdos','lombaires']};
+const EXM={'a-pompes':['pecs','triceps','delts','abdos'],'row-table':['dos','biceps','delts'],'a-piq':['delts','triceps'],'b-diam':['triceps','pecs','delts'],'lat-2':['delts'],escalier:['quadri','fessiers','mollets'],'row-1bras':['dos','biceps'],'dev-epaules':['delts','triceps'],'curl-h':['biceps','avantbras'],goblet:['quadri','fessiers','abdos'],'floor-press':['pecs','triceps','delts'],'lat-h':['delts'],rdl:['ischios','fessiers','lombaires'],pompes:['pecs','triceps','delts','abdos'],'pompes-dec':['pecs','delts','triceps'],dips:['triceps','pecs','delts'],'pompes-ser':['triceps','pecs'],rowing:['dos','biceps','delts'],superman:['lombaires','fessiers','dos'],'curl-lent':['biceps','avantbras'],marteau:['biceps','avantbras'],piquees:['delts','triceps'],laterales:['delts'],curl:['biceps','avantbras'],'ext-tri':['triceps'],squats:['quadri','fessiers','ischios'],pompes4:['pecs','triceps','delts','abdos'],fentes:['quadri','fessiers','ischios','mollets'],planche:['abdos','lombaires']};
 // Catégories de pompes. hands = écart des poignets divisé par ton écart de référence (mains sous les épaules)
 const CATS={
  classique:{n:'Classique',hands:[.72,1.32],m:['pecs','triceps','delts','abdos'],how:'Poignets sous les épaules, coudes à 30-45° du corps, corps droit, poitrine près du sol.'},
@@ -234,11 +246,10 @@ const CATS={
  piquee:{n:'Piquée',hands:null,pikeBody:true,m:['delts','triceps'],how:'Fesses en l’air, corps en V inversé, la tête descend entre les mains. Cible les épaules.'}};
 const EX_CAT={pompes:'classique',pompes4:'classique','pompes-dec':'sureleve','pompes-ser':'diamant',piquees:'piquee'};
 let camCat='classique';try{camCat=localStorage.getItem('cam-cat')||'classique'}catch(e){}
-const PDEF={age:15,taille:185,poids:65,objectif:'muscle',zones:['pecs','delts','biceps','triceps','dos'],niveau:'',duree:20,hist:[],jours:[0,1,3,4]};
+const PDEF={mat:'leger',age:15,taille:185,poids:65,objectif:'muscle',zones:['pecs','delts','biceps','triceps','dos'],niveau:'',duree:20,hist:[],jours:[0,1,3,4]};
 let P={...PDEF};try{P={...PDEF,...JSON.parse(localStorage.getItem('muscu-profil')||'{}')}}catch(e){}
 const saveP=()=>{try{localStorage.setItem('muscu-profil',JSON.stringify(P))}catch(e){}};
 // ---------- Séances selon l'objectif ----------
-const BASE=JSON.parse(JSON.stringify(SESSIONS));
 const TR={sec:'15 à 20',force:'6 à 10',endurance:'20 à 30'},TS={muscle:'40 s',sec:'45 s',force:'60 s',endurance:'60 à 90 s'};
 const tf=(e,o)=>{const x={...e};
  if(e.u)x.t=TS[o];
@@ -252,14 +263,19 @@ const tf=(e,o)=>{const x={...e};
  if(o==='endurance'&&e.id==='pompes-dec')x.sets=e.sets+1;
  if(o==='sec'&&e.id==='squats')Object.assign(x,{n:'Squats sautés',tip:'Saute en remontant, réception souple.'});
  return x};
-const applyObj=()=>{SESSIONS.forEach((s,i)=>{s.ex=BASE[i].ex.map(e=>tf(e,P.objectif||'muscle'))})};
+const wkNum=k=>{const [y,n]=k.split('-S').map(Number);return y*53+n};
+const tplOf=(k,i)=>{const n=(P.jours||[0,1,3,4]).length||4;return ((n%2?wkNum(k)*n:0)+i)%2?'B':'A'};
+const slotsFor=k=>{const js=[...(P.jours||[0,1,3,4])].sort((a,b)=>a-b);return js.map((j,i)=>{const t=tplOf(k,i),T=TPL[P.mat||'leger'][t];return {id:'j'+(i+1),tpl:t,day:j,name:'Séance '+t,title:T.title,ex:T.ex.map(e=>tf(e,P.objectif||'muscle'))}})};
+const applyObj=()=>{SESSIONS.length=0;slotsFor(CUR).forEach(s=>SESSIONS.push(s))};
+const oldSets=s=>{const i=SESSIONS.indexOf(s);for(let j=i-1;j>=0;j--)if(SESSIONS[j].tpl===s.tpl){const x=(weeks[CUR]||{})[SESSIONS[j].id]?.sets;if(x&&Object.keys(x).length)return x}
+ const ps=slotsFor(PREV);for(let j=ps.length-1;j>=0;j--)if(ps[j].tpl===s.tpl){const x=(weeks[PREV]||{})[ps[j].id]?.sets;if(x&&Object.keys(x).length)return x}return {}};
 // ---------- Calendrier ----------
 const JOURS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const pctOf=(k,s)=>{const se=(weeks[k]||{})[s.id];if(!se)return 0;if(se.done)return 100;const tot=s.ex.reduce((a,e)=>a+NS(e),0);let c=0;s.ex.forEach(e=>{for(let i=0;i<NS(e);i++)if(se.sets?.[e.id+'-'+i]?.c)c++});return Math.round(c/tot*100)};
 const logDay=()=>{const w=W(CUR),d=ds(new Date());w.days=w.days||{};SESSIONS.forEach(s=>{const p=pctOf(CUR,s);const prev=Object.entries(w.days).filter(([k])=>k!==d).reduce((m,[,v])=>Math.max(m,v[s.id]||0),0);if(p>prev||(w.days[d]||{})[s.id]){w.days[d]=w.days[d]||{};w.days[d][s.id]=Math.max(0,p)}})};
 const dayInfo=d=>{const w=weeks[wk(d)]||{},v=(w.days||{})[ds(d)]||{};const best=Object.entries(v).sort((a,b)=>b[1]-a[1])[0];return best?{s:best[0],p:best[1]}:null};
-const planned=d=>{const j=(d.getDay()+6)%7,js=[...(P.jours||[0,1,3,4])].sort();const i=js.indexOf(j);return i<0?null:SESSIONS[i%SESSIONS.length]};
+const planned=d=>{const j=(d.getDay()+6)%7;return slotsFor(wk(d)).find(s=>s.day===j)||null};
 let calM=null;
 const renderCal=()=>{const now=new Date(),today=ds(now);if(!P.start){P.start=today;saveP()}calM=calM||new Date(now.getFullYear(),now.getMonth(),1);
  const y=calM.getFullYear(),m=calM.getMonth(),first=new Date(y,m,1),off=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
@@ -269,12 +285,12 @@ const renderCal=()=>{const now=new Date(),today=ds(now);if(!P.start){P.start=tod
  let doneN=0,plannedN=0;cells.forEach(d=>{if(d&&ds(d)<=today&&ds(d)>=P.start){if(planned(d))plannedN++;if((dayInfo(d)?.p||0)>=40)doneN++}});
  return `<h2>${next?(ds(next)===today?'Aujourd’hui : '+planned(next).name+', '+planned(next).title.toLowerCase():'Prochaine séance : '+JOURS[(next.getDay()+6)%7].toLowerCase()+' '+next.getDate()+', '+planned(next).name):'Pas de séance prévue cette semaine'}</h2>
  <p class="sub">${doneN} jour${doneN>1?'s':''} d’entraînement ce mois-ci, pour ${plannedN} prévu${plannedN>1?'s':''} jusqu’à aujourd’hui.</p>
- ${next&&ds(next)===today?`<button class="btn" data-go="${planned(next).id}" style="margin-bottom:12px">Commencer la ${planned(next).name.toLowerCase()}</button>`:''}
+ ${next&&ds(next)===today?`<button class="btn" data-go="${planned(next).id}" style="margin-bottom:12px">Commencer la séance ${planned(next).tpl}</button>`:''}
  <div class="card"><div class="ex-h"><button class="rest-btn" data-cm="-1" aria-label="Mois précédent">‹</button><h3>${first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</h3><button class="rest-btn" data-cm="1" aria-label="Mois suivant">›</button></div>
  <div class="cal">${JOURS.map(j=>`<b>${j}</b>`).join('')}${cells.map(d=>{if(!d)return '<i></i>';const k=ds(d),inf=dayInfo(d),pl=k>=P.start?planned(d):null,past=k<today;
   return `<div class="${col(inf?.p||0)} ${pl?'pl':''} ${pl&&past&&!inf&&k>=P.start?'miss':''} ${k===today?'tod':''}"><span>${d.getDate()}</span><small>${inf?inf.p+'%':pl?pl.name.replace('Séance ','S'):''}</small></div>`}).join('')}</div>
  <div class="leg"><span><i class="c100"></i>Séance entière</span><span><i class="c70"></i>70 à 99 %</span><span><i class="c40"></i>40 à 69 %</span><span><i class="pl"></i>Prévu</span><span><i class="miss pl"></i>Manqué</span></div></div>
- <div class="card"><h3>Mes jours d’entraînement</h3><div class="opts">${JOURS.map((j,i)=>`<button class="opt ${(P.jours||[0,1,3,4]).includes(i)?'on':''}" data-jour="${i}">${j}</button>`).join('')}</div><p class="tip" style="margin-top:8px">Les séances 1 à 4 sont réparties dans l’ordre sur les jours choisis. Garde au moins un jour de repos après deux jours d’affilée.</p></div>`};
+ <div class="card"><h3>Mes jours d’entraînement</h3><div class="opts">${JOURS.map((j,i)=>`<button class="opt ${(P.jours||[0,1,3,4]).includes(i)?'on':''}" data-jour="${i}">${j}</button>`).join('')}</div><p class="tip" style="margin-top:8px">Les séances A et B alternent sur les jours choisis. Garde au moins un jour de repos après deux jours d’affilée.</p></div>`};
 const OBJ={muscle:{n:'Prendre du muscle',reps:'8 à 15 répétitions, en gardant 1 ou 2 en réserve',rest:75,tempo:'Descends en 3 s, remonte en 1 s.'},
  sec:{n:'Sec et dessiné',reps:'12 à 20 répétitions',rest:45,tempo:'Rythme régulier, repos courts.'},
  force:{n:'Plus de force',reps:'5 à 10 répétitions sur des variantes dures',rest:120,tempo:'Mouvement contrôlé, repos longs.'},
@@ -285,7 +301,7 @@ const plan=()=>{const o=OBJ[P.objectif]||OBJ.muscle,n=+P.niveau||(typeof persona
  else if(n>=20&&n<35)out.push('Ton niveau : remplace une série de classiques par des diamant ou des pieds surélevés.');
  else if(n>=35)out.push('Ton niveau : passe aux pieds surélevés, diamant et pompes en archer. Les classiques deviennent ton échauffement.');
  if(z.has('pecs'))out.push('Pectoraux prioritaires : ajoute des pompes mains écartées et pieds surélevés (haut des pecs).');
- if(z.has('triceps'))out.push('Triceps prioritaires : fais tes « mains rapprochées » en diamant.');
+ if(z.has('triceps'))out.push('Triceps prioritaires : soigne tes pompes diamant de la séance B.');
  if(z.has('delts'))out.push('Épaules prioritaires : pompes piquées et pieds surélevés.');
  if(z.has('dos')||z.has('biceps'))out.push('Dos et biceps : avec 2 kg, ralentis la descente à 3-4 s et serre les omoplates 1 s en haut.');
  if(+P.duree>=30)out.push('Tu as '+P.duree+' min : une série de plus sur les exercices de tes zones prioritaires.');
@@ -304,7 +320,7 @@ const personal=()=>{const out=[];const t=+P.taille,p=+P.poids,imc=t&&p?p/((t/100
  const nS=k=>SESSIONS.filter(s=>(weeks[k]||{})[s.id]?.done).length;
  if(w0||w1){out.push(!w0?`Déjà ${w1} pompes cette semaine.`:w1>w0?`Pompes : ${w1} cette semaine contre ${w0} la semaine dernière. Tu progresses.`:w0?`Pompes : ${w1} cette semaine contre ${w0} la semaine dernière. Termine tes séances pour dépasser.`:`Déjà ${w1} pompes cette semaine.`)}
  if(nS(ks[0])&&nS(ks[0])<3)out.push(`La semaine dernière, tu as fait ${nS(ks[0])} séance${nS(ks[0])>1?'s':''} sur 4 : vise au moins 3 pour progresser.`);
- let rec=0;Object.values(weeks).forEach(w=>['s1','s4'].forEach(s=>Object.entries(w[s]?.sets||{}).forEach(([k,v])=>{if(/^pompes(4)?-/.test(k))rec=Math.max(rec,+v.r||0)})));
+ let rec=0;Object.values(weeks).forEach(w=>Object.values(w).forEach(x=>Object.entries(x?.sets||{}).forEach(([k,v])=>{if(/^(a-pompes|pompes4?)-/.test(k))rec=Math.max(rec,+v.r||0)})));
  if(rec)out.push(`Ton record en une série de pompes classiques : ${rec}.${rec>=20?' Tu peux passer une série en pieds surélevés.':''}`);
  const is={};Object.values(weeks).forEach(w=>Object.entries(w.cam?.is||{}).forEach(([k,n])=>{const kk=k.startsWith('was_')?'between':k;is[kk]=(is[kk]||0)+n}));
  const top=Object.entries(is).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]>=2&&FIXES[top[0]])out.push(`Ton défaut le plus fréquent à la caméra (${top[1]} fois) : ${FIXES[top[0]]}`);
@@ -320,6 +336,7 @@ const body=(on,prio)=>{const g=(side,dx)=>`<g transform="translate(${dx} 0)"><g 
 const renderProfil=()=>{const pl=plan(),imc=P.taille&&P.poids?(P.poids/((P.taille/100)**2)):0;
  return `<h2>Mon profil</h2><p class="sub">Dis-moi ce que tu veux, j’adapte les repos, les répétitions et les variantes.</p>
  <div class="card"><h3>Mon objectif</h3><div class="opts">${Object.entries(OBJ).map(([k,o])=>`<button class="opt ${P.objectif===k?'on':''}" data-obj="${k}">${o.n}</button>`).join('')}</div></div>
+ <div class="card"><h3>Mon matériel</h3><div class="opts"><button class="opt ${P.mat!=='halteres'?'on':''}" data-mat="leger">Haltères 2 kg + table</button><button class="opt ${P.mat==='halteres'?'on':''}" data-mat="halteres">Haltères réglables 14 kg</button></div><p class="tip" style="margin-top:8px">Les séances A et B changent d’exercices selon ton matériel.</p></div>
  <div class="card"><h3>Ce que je veux accentuer</h3><div class="opts">${Object.entries(MUS).map(([k,n])=>`<button class="opt ${P.zones.includes(k)?'on':''}" data-zone="${k}">${n}</button>`).join('')}</div>${body(new Set(P.zones),null)}</div>
  <div class="card"><h3>Moi</h3><div class="grid3">
   <label>Âge<input type="number" inputmode="numeric" id="p-age" data-p="age" value="${P.age}"></label>
@@ -332,14 +349,14 @@ const renderProfil=()=>{const pl=plan(),imc=P.taille&&P.poids?(P.poids/((P.taill
  <div class="card"><h3>Pour toi</h3><ul>${personal().out.map(x=>`<li>${x}</li>`).join('')}</ul></div>
  <div class="card"><h3>Ton réglage</h3><p><b>${pl.o.n}</b> : ${pl.o.reps}. Repos de <b>${pl.o.rest} s</b> entre les séries. ${pl.o.tempo}</p><ul>${pl.list.map(x=>`<li>${x}</li>`).join('')}</ul></div>`};
 const stamp=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-applyObj();
-const VIEWS=[{id:'calendrier',label:'Calendrier'},{id:'profil',label:'Mon profil'},...SESSIONS.map(s=>({id:s.id,label:s.name})),{id:'progres',label:'Progrès'},{id:'conseils',label:'Conseils'}];
+let VIEWS=[];const mkViews=()=>{VIEWS=[{id:'calendrier',label:'Calendrier'},{id:'profil',label:'Mon profil'},...SESSIONS.map(s=>({id:s.id,label:s.tpl+' · '+JOURS[s.day]})),{id:'progres',label:'Progrès'},{id:'conseils',label:'Conseils'}]};
 
 // ---------- Dates ----------
 const wk=d=>{const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());const day=(t.getDay()+6)%7;t.setDate(t.getDate()-day+3);const y=t.getFullYear();const f=new Date(y,0,4);const n=1+Math.round(((t-f)/864e5-3+((f.getDay()+6)%7))/7);return y+'-S'+String(n).padStart(2,'0')};
 const prevWeeks=(k)=>{const out=[];const d=new Date();for(let i=k-1;i>=0;i--){const x=new Date(d);x.setDate(d.getDate()-7*i);out.push(wk(x))}return out};
 const CUR=wk(new Date());
 const PREV=prevWeeks(2)[0];
+applyObj();mkViews();
 
 // ---------- Données ----------
 // weeks[semaine] = {s1:{done:true, sets:{'pompes-0':{c:true,r:12}}}}
@@ -359,26 +376,26 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let view=(location.hash.slice(1)&&VIEWS.some(v=>v.id===location.hash.slice(1)))?location.hash.slice(1):'calendrier';
 const renderTabs=()=>{$('tabs').innerHTML=VIEWS.map(v=>`<button data-v="${v.id}" aria-current="${v.id===view}">${v.label}</button>`).join('')};
-const renderWeek=()=>{const w=weeks[CUR]||{};const n=SESSIONS.filter(s=>w[s.id]?.done).length;$('week').innerHTML=SESSIONS.map((s,i)=>`<div class="${w[s.id]?.done?'ok':''}"><b>${w[s.id]?.done?'✓':i+1}</b>${s.title.split(' ')[0]}</div>`).join('');$('hsub').textContent=`Semaine ${CUR.split('-S')[1]} : ${n} séance${n>1?'s':''} sur 4 faite${n>1?'s':''}`};
-const renderSession=s=>{const cur=S(CUR,s.id);const old=(weeks[PREV]||{})[s.id]?.sets||{};
+const renderWeek=()=>{const w=weeks[CUR]||{};const n=SESSIONS.filter(s=>w[s.id]?.done).length;$('week').innerHTML=SESSIONS.map(s=>`<div class="${w[s.id]?.done?'ok':''}"><b>${w[s.id]?.done?'✓':s.tpl}</b>${JOURS[s.day]}</div>`).join('');$('hsub').textContent=`Semaine ${CUR.split('-S')[1]} : ${n} séance${n>1?'s':''} sur ${SESSIONS.length} faite${n>1?'s':''}`};
+const renderSession=s=>{const cur=S(CUR,s.id);const old=oldSets(s);
  const pl=plan();const mu=new Set(s.ex.flatMap(e=>EXM[e.id]||[]));
- return `<h2>${s.name} : ${s.title}</h2><p class="sub">Coche chaque série et note tes répétitions. Le minuteur de ${REST} s démarre tout seul.</p>
+ return `<h2>${s.name}, ${['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'][s.day]} : ${s.title}</h2><p class="sub">Fais les exercices par paires : une série du 1er, une série du 2e, puis repos. Le minuteur de ${REST} s démarre tout seul.</p>
  <div class="plan"><b>Séance adaptée à ton objectif (${pl.o.n.toLowerCase()})</b> : ${pl.o.reps}, repos ${pl.o.rest} s. ${pl.o.tempo}${P.objectif==='sec'?' Fais-la en circuit : enchaîne un exercice de chaque, puis repos.':''}${(()=>{const t=personal().out.find(x=>x.startsWith('Ton défaut'));return t?'<br>'+t:''})()}</div>
  <div class="card"><h3>Muscles travaillés</h3>${body(mu,pl.z)}</div>
  ${s.ex.some(e=>CAM_EX.includes(e.id))?`<div class="card"><h3>Caméra pour les pompes</h3><div class="row2" style="margin-top:10px"><button class="btn ${camView==='face'?'':'ghost'}" data-cv="face">Téléphone de face</button><button class="btn ${camView==='cote'?'':'ghost'}" data-cv="cote">Téléphone de côté</button></div>
  <p class="tip" style="margin-top:10px">${camView==='cote'?'De côté, à 1,5 à 2 m, tout le corps visible : je vérifie le dos, la tête, la descente et les pieds surélevés.':'De face, à 1 m, épaules, coudes et mains visibles : je vérifie la position des mains et la descente.'} Appuie sur « Compter avec la caméra » sur un exercice : la catégorie est choisie toute seule et ta série se remplit.</p>
  <button class="btn ghost" id="camgame">Jeu : la boule de feu</button><p class="tip" id="camerr"></p></div>`:''}
  <div class="card warm"><h3>Échauffement, 3 min</h3><ul>${WARM.map(x=>`<li>${x}</li>`).join('')}</ul></div>
- ${s.ex.map(e=>{const all=[...Array(NS(e)).keys()].every(i=>cur.sets[e.id+'-'+i]?.c);return `<div class="card ${all?'done':''}"><div class="ex-h"><h3>${e.n}</h3><span class="tgt">${NS(e)} × ${e.t}</span></div><p class="tip">${e.tip}${(e.cat||EX_CAT[e.id])?' <b>Catégorie caméra : '+CATS[e.cat||EX_CAT[e.id]].n+'.</b>':''}</p>${CAM_EX.includes(e.id)?`<button class="rest-btn" style="margin-bottom:8px" data-cam="${e.id}" data-s="${s.id}" data-cat="${e.cat||EX_CAT[e.id]||'classique'}">Compter avec la caméra</button>`:''}
- ${[...Array(NS(e)).keys()].map(i=>{const k=e.id+'-'+i,v=cur.sets[k]||{},o=old[k]?.r;return `<div class="set"><input type="checkbox" id="c-${s.id}-${k}" data-s="${s.id}" data-k="${k}" ${v.c?'checked':''} aria-label="Série ${i+1} faite"><label for="c-${s.id}-${k}">Série ${i+1}<small>${o!=null&&o!==''?'Semaine dernière : '+esc(o)+(e.u?' s':'')+' → vise '+(+o+(e.u?5:1))+(e.u?' s':''):'Objectif : '+e.t}</small></label><input type="number" inputmode="numeric" min="0" max="999" id="r-${s.id}-${k}" data-s="${s.id}" data-k="${k}" placeholder="${e.u?'sec':'reps'}" value="${v.r??''}" aria-label="${e.u?'Secondes':'Répétitions'} série ${i+1}"></div>`}).join('')}</div>`}).join('')}
+ ${s.ex.map((e,ix)=>{const all=[...Array(NS(e)).keys()].every(i=>cur.sets[e.id+'-'+i]?.c);return `${ix===0||s.ex[ix-1].p!==e.p?`<h3 class="pair">Paire ${e.p}${s.ex.filter(x=>x.p===e.p).length>1?' : enchaîne les 2, puis repos':''}</h3>`:''}<div class="card ${all?'done':''}"><div class="ex-h"><h3>${e.n}</h3><span class="tgt">${NS(e)} × ${e.t}</span></div><p class="tip">${e.tip}${(e.cat||EX_CAT[e.id])?' <b>Catégorie caméra : '+CATS[e.cat||EX_CAT[e.id]].n+'.</b>':''}</p>${CAM_EX.includes(e.id)?`<button class="rest-btn" style="margin-bottom:8px" data-cam="${e.id}" data-s="${s.id}" data-cat="${e.cat||EX_CAT[e.id]||'classique'}">Compter avec la caméra</button>`:''}
+ ${[...Array(NS(e)).keys()].map(i=>{const k=e.id+'-'+i,v=cur.sets[k]||{},o=old[k]?.r,ok=old[k]?.kg;return `<div class="set ${e.kg?'kg':''}"><input type="checkbox" id="c-${s.id}-${k}" data-s="${s.id}" data-k="${k}" ${v.c?'checked':''} aria-label="Série ${i+1} faite"><label for="c-${s.id}-${k}">Série ${i+1}<small>${o!=null&&o!==''?'Dernière fois : '+esc(o)+(e.u?' s':'')+(ok?' à '+esc(ok)+' kg':'')+' → vise '+(+o+(e.u?5:1))+(e.u?' s':''):'Objectif : '+e.t}</small></label><input type="number" inputmode="numeric" min="0" max="999" id="r-${s.id}-${k}" data-s="${s.id}" data-k="${k}" placeholder="${e.u?'sec':'reps'}" value="${v.r??''}" aria-label="${e.u?'Secondes':'Répétitions'} série ${i+1}">${e.kg?`<input type="number" inputmode="decimal" step="0.5" min="0" max="60" id="k-${s.id}-${k}" data-s="${s.id}" data-kgk="${k}" placeholder="kg" value="${v.kg??''}" aria-label="Poids série ${i+1}">`:''}</div>`}).join('')}</div>`}).join('')}
  <button class="rest-btn" id="restnow">Lancer un repos de ${REST} s</button>
  <button class="btn ${cur.done?'ghost':''}" id="finish" data-s="${s.id}">${cur.done?'Séance terminée ✓ (annuler)':'Terminer la séance'}</button>`};
 const total=(k,s,e)=>{const x=(weeks[k]||{})[s]?.sets||{};let t=0;for(let i=0;i<NS(e);i++)t+=+(x[e.id+'-'+i]?.r)||0;return t};
 const renderProgress=()=>{const ks=prevWeeks(8);const done=ks.map(k=>SESSIONS.filter(s=>(weeks[k]||{})[s.id]?.done).length);const tot=Object.keys(weeks).reduce((a,k)=>a+SESSIONS.filter(s=>weeks[k][s.id]?.done).length,0);
- const p=SESSIONS[0].ex[0];const pNow=total(CUR,'s1',p),pPrev=total(PREV,'s1',p);
+ const allT=k=>slotsFor(k).map(s=>s.id),tot2=(k,e)=>allT(k).reduce((a,id)=>a+total(k,id,e),0);const p=TPL[P.mat||'leger'].A.ex[0];const pNow=tot2(CUR,p),pPrev=tot2(PREV,p);
  return `<h2>Tes progrès</h2><p class="sub">Total des répétitions par semaine, sur les 8 dernières semaines. La barre rouge, c’est cette semaine.</p>
- ${(()=>{const c=camStats(),bs=Math.max(0,...Object.values(weeks).map(w=>w.cam?.best||0));return `<div class="stats"><div class="card"><div class="big">${c.good||0}</div><small>pompes parfaites à la caméra cette semaine</small></div><div class="card"><div class="big">${c.fix||0}</div><small>pompes à corriger</small></div><div class="card"><div class="big">${bs}</div><small>record du jeu</small></div></div>`})()}<div class="stats"><div class="card"><div class="big">${done[7]}/4</div><small>séances cette semaine</small></div><div class="card"><div class="big">${tot}</div><small>séances au total</small></div><div class="card"><div class="big">${pNow||'–'}</div><small>pompes (séance 1)${pPrev?', avant '+pPrev:''}</small></div></div>
- ${SESSIONS.map(s=>`<h3 style="margin:18px 0 8px">${s.name} : ${s.title}</h3>`+s.ex.map(e=>{const v=ks.map(k=>total(k,s.id,e));const m=Math.max(1,...v);return `<div class="card"><div class="ex-h"><h3 style="font-size:16px">${e.n}</h3><span class="tgt">${v[7]||0}${e.u?' s':''}</span></div><div class="bars">${v.map((x,i)=>`<div class="${i===7?'cur':''}"><em>${x||''}</em><span style="height:${x/m*70}%"></span>S${ks[i].split('-S')[1]}</div>`).join('')}</div></div>`}).join('')).join('')}`};
+ ${(()=>{const c=camStats(),bs=Math.max(0,...Object.values(weeks).map(w=>w.cam?.best||0));return `<div class="stats"><div class="card"><div class="big">${c.good||0}</div><small>pompes parfaites à la caméra cette semaine</small></div><div class="card"><div class="big">${c.fix||0}</div><small>pompes à corriger</small></div><div class="card"><div class="big">${bs}</div><small>record du jeu</small></div></div>`})()}<div class="stats"><div class="card"><div class="big">${done[7]}/${SESSIONS.length}</div><small>séances cette semaine</small></div><div class="card"><div class="big">${tot}</div><small>séances au total</small></div><div class="card"><div class="big">${pNow||'–'}</div><small>pompes cette semaine${pPrev?', avant '+pPrev:''}</small></div></div>
+ ${['A','B'].map(t=>{const T=TPL[P.mat||'leger'][t];return `<h3 style="margin:18px 0 8px">Séance ${t} : ${T.title}</h3>`+T.ex.map(e=>{const v=ks.map(k=>tot2(k,e));const m=Math.max(1,...v);return `<div class="card"><div class="ex-h"><h3 style="font-size:16px">${e.n}</h3><span class="tgt">${v[7]||0}${e.u?' s':''}</span></div><div class="bars">${v.map((x,i)=>`<div class="${i===7?'cur':''}"><em>${x||''}</em><span style="height:${x/m*70}%"></span>S${ks[i].split('-S')[1]}</div>`).join('')}</div></div>`}).join('')}).join('')}`};
 const renderTips=()=>`<h2>Les conseils</h2><p class="sub">À ton âge, l’alimentation et le sommeil comptent autant que les séances.</p>${TIPS.map(t=>`<div class="card"><h3>${t.h}</h3><ul>${t.p.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}`;
 const render=()=>{renderTabs();renderWeek();const s=SESSIONS.find(x=>x.id===view);$('view').innerHTML=s?renderSession(s):view==='calendrier'?renderCal():view==='profil'?renderProfil():view==='camera'?renderCam():view==='progres'?renderProgress()+`<div class="card" style="margin-top:18px"><h3>Remettre mes stats à zéro</h3><p class="tip">Efface tes séances, répétitions, calendrier et stats caméra. Ton profil et ton compte sont gardés.</p><button class="btn danger" id="rstask">Réinitialiser mes stats</button><div id="rsbox" hidden><p><b>Sûr ? Ça ne peut pas être annulé.</b></p><div class="row2"><button class="btn" id="rsyes">Oui, tout effacer</button><button class="btn ghost" id="rsno">Annuler</button></div></div></div>`:renderTips()};
 
@@ -393,7 +410,7 @@ $('tstop').onclick=()=>{clearInterval(iv);iv=null;$('timer').classList.remove('o
 
 
 // ---------- Caméra ----------
-const CAM_EX=['pompes','pompes-dec','pompes-ser','piquees','pompes4'];
+const CAM_EX=['a-pompes','b-diam','a-piq'];
 let camView='face';try{camView=localStorage.getItem('cam-view')||'face'}catch(e){}
 const camStats=()=>{const c=(weeks[CUR]||{}).cam||{};return c};
 const renderCam=()=>{const c=camStats();const best=Math.max(0,...Object.values(weeks).map(w=>w.cam?.best||0));return `<h2>Pompes caméra</h2><p class="sub">La caméra suit ton squelette, compte tes pompes et corrige ta posture, à l’écran et à voix haute.</p>
@@ -410,17 +427,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('nav button');if(
  if(e.target.id==='camcount')window.camStart?.('count',{cat:camCat});if(e.target.id==='camgame')window.camStart?.('game',{cat:'classique'});
  const cs=e.target.closest('[data-catsel]');if(cs){camCat=cs.dataset.catsel;try{localStorage.setItem('cam-cat',camCat)}catch(x){}render()}
  const ob=e.target.closest('[data-obj]');if(ob){P.objectif=ob.dataset.obj;REST=plan().o.rest;saveP();applyObj();render()}
- const jb=e.target.closest('[data-jour]');if(jb){const i=+jb.dataset.jour,j=P.jours||[0,1,3,4];P.jours=j.includes(i)?j.filter(x=>x!==i):[...j,i].sort();saveP();render()}
+ const jb=e.target.closest('[data-jour]');if(jb){const i=+jb.dataset.jour,j=P.jours||[0,1,3,4];P.jours=j.includes(i)?(j.length>1?j.filter(x=>x!==i):j):[...j,i].sort((a,b)=>a-b);saveP();applyObj();mkViews();render()}
  const cm=e.target.closest('[data-cm]');if(cm){calM=new Date(calM.getFullYear(),calM.getMonth()+(+cm.dataset.cm),1);render()}
  const go=e.target.closest('[data-go]');if(go){view=go.dataset.go;history.replaceState(null,'','#'+view);render();scrollTo(0,0);return}
  if(e.target.id==='rstask'){$('rsbox').hidden=false;e.target.hidden=true}
  if(e.target.id==='rsno'){$('rsbox').hidden=true;$('rstask').hidden=false}
  if(e.target.id==='rsyes'){weeks={};P.start=ds(new Date());saveP();saveLocal();setSync('Stats remises à zéro');render();scrollTo(0,0)}
+ const mb=e.target.closest('[data-mat]');if(mb){P.mat=mb.dataset.mat;saveP();applyObj();mkViews();render()}
  const zb=e.target.closest('[data-zone]');if(zb){const k=zb.dataset.zone;P.zones=P.zones.includes(k)?P.zones.filter(x=>x!==k):[...P.zones,k];saveP();render()}
  const cv=e.target.closest('[data-cv]');if(cv){camView=cv.dataset.cv;try{localStorage.setItem('cam-view',camView)}catch(x){}render()}
  const cb=e.target.closest('[data-cam]');if(cb)window.camStart?.('count',{s:cb.dataset.s,e:cb.dataset.cam,cat:cb.dataset.cat});
  if(e.target.id==='finish'){const c=S(CUR,e.target.dataset.s);c.done=!c.done;save(CUR);render();if(c.done)scrollTo(0,0)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.p){const k=t.dataset.p;P[k]=t.value===''?'':+t.value;if(k==='poids'&&t.value){const d=stamp();P.hist=P.hist.filter(x=>x.d!==d);P.hist.push({d,p:+t.value})}saveP();render();return}
+ if(t.dataset.kgk){const c=S(CUR,t.dataset.s);const v=c.sets[t.dataset.kgk]||(c.sets[t.dataset.kgk]={});v.kg=t.value===''?'':+t.value;save(CUR);return}
  if(!t.dataset.k)return;const c=S(CUR,t.dataset.s);const v=c.sets[t.dataset.k]||(c.sets[t.dataset.k]={});
  if(t.type==='checkbox'){v.c=t.checked;if(t.checked){startRest();const card=t.closest('.card');const ex=card.querySelectorAll('input[type=checkbox]');if([...ex].every(x=>x.checked))card.classList.add('done')}else t.closest('.card').classList.remove('done')}
  else{v.r=t.value===''?'':Math.max(0,Math.min(999,+t.value));if(v.r!==''&&!v.c){v.c=true;const cb=$('c-'+t.dataset.s+'-'+t.dataset.k);if(cb)cb.checked=true;startRest()}}
