@@ -99,7 +99,7 @@ ul{padding-left:20px}
 <p class="note" id="sync">Sauvegarde en cours de connexion…</p></main>
 <div id="cam"><video id="cv" playsinline muted></video><canvas id="cc"></canvas>
 <div id="cbar"><i id="cbari"></i><b></b></div>
-<div id="ctop"><button id="cquit">Terminer</button><button id="cvoice">Voix : oui</button></div>
+<div id="ctop"><button id="cquit">Terminer</button><button id="creset">Remettre à 0</button><button id="cvoice">Voix : oui</button></div>
 <div id="chud"><div id="cn">0</div><div id="cmsg">Mets-toi en position</div><div id="ctips"></div></div></div>
 <div class="timer" id="timer" aria-live="polite"><div class="wrap">
 <span class="t-num" id="tnum">60</span>
@@ -252,8 +252,8 @@ const tips=t=>{$('ctips').textContent=t};
 const vis=(L,i)=>(L[i]?.visibility??1)>.55;
 const ang=(a,b,d)=>{const v1=[a.x-b.x,a.y-b.y],v2=[d.x-b.x,d.y-b.y];const k=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1);return Math.acos(Math.max(-1,Math.min(1,k)))*180/Math.PI};
 // ---------- état d'une pompe ----------
-let dTop=0,dMin=9,pers={},st='up',minA=180,smooth=null,good=0,fix=0,issues=new Set(),lastRep=0,seen=0,downSince=0;
-const reset=()=>{st='up';minA=180;smooth=null;good=0;fix=0;issues=new Set();lastRep=performance.now();seen=0};
+let cal={v:[],ref:null},repR=[],dTop=0,dMin=9,pers={},st='up',minA=180,smooth=null,good=0,fix=0,issues=new Set(),lastRep=0,seen=0,downSince=0;
+const reset=()=>{cal={v:[],ref:null};repR=[];st='up';minA=180;smooth=null;good=0;fix=0;issues=new Set();lastRep=performance.now();seen=0};
 const ISSUE={sag:'Fesses trop basses : serre les abdos et les fesses',pike:'Fesses trop hautes : aligne ton corps',head:'Garde la tête dans l’alignement, regarde le sol devant toi',elbow:'Coudes trop écartés : garde-les entre 30 et 45° du corps, pas en T',wide:'Mains trop écartées : place tes poignets sous tes épaules',narrow:'Mains trop serrées : place tes poignets sous tes épaules',uneven:'Descends pareil des deux côtés',shallow:'Descends plus bas : poitrine près du sol',lockout:'Tends bien les bras en haut'};
 const SHORT={sag:'Gaine-toi, fesses trop basses',pike:'Fesses trop hautes',head:'Tête alignée',elbow:'Rapproche les coudes',wide:'Mains sous les épaules',narrow:'Mains sous les épaules',uneven:'Équilibre gauche droite',shallow:'Descends plus bas',lockout:'Tends les bras'};
 const finishRep=()=>{
@@ -261,6 +261,7 @@ const finishRep=()=>{
  const deep=side0?minA<=100:(minA<=112||ratio<=.45),ok=side0?minA<=118:(minA<=132||ratio<=.7);
  if(!ok){show('Trop courte, pas comptée','bad');tips(ISSUE.shallow);speak('Trop courte. Descends plus bas',true);return}
  if(!deep)issues.add('shallow');
+ if(!side0&&repR.length>3){const r=[...repR].sort((a,b)=>a-b)[repR.length>>1];if(r>1.18)issues.add('wide');else if(r<.85&&target?.e!=='pompes-ser')issues.add('narrow')}
  const list=[...issues];
  if(!list.length){good++;tone(880);show('Parfait !','ok');tips('Bonne pompe : profondeur et posture correctes');speak(String(good+fix),true)}
  else{fix++;tone(520);show('À corriger','bad');tips(list.map(k=>ISSUE[k]).join(' · '));speak((good+fix)+'. '+SHORT[list[0]],true)}
@@ -289,10 +290,16 @@ const analyse=L=>{
   if(vis(L,0)){const t=(N.x-S.x)/((H.x-S.x)||1e-6);const ly=S.y+t*(H.y-S.y);const sw=Math.hypot(S.x-H.x,S.y-H.y);if(N.y-ly>sw*.35)live.push('head')}
  }else if(vis(L,11)&&vis(L,12)){
   const sw=Math.abs(L[11].x-L[12].x)||1e-6;
-  // de face : seulement l'alignement mains/épaules (poignets sous les épaules) et la descente
-  const hold=(k,cond)=>{pers[k]=cond?(pers[k]||0)+1:0;if(pers[k]>=10)live.push(k)};
-  if(vis(L,15)&&vis(L,16)){const off=(Math.abs(L[15].x-L[11].x)+Math.abs(L[16].x-L[12].x))/2/sw,inside=Math.abs(L[15].x-L[16].x)<sw*.6;
-   hold('wide',off>.75&&!inside);hold('narrow',inside&&target?.e!=='pompes-ser')}
+  // de face : alignement poignets/épaules, mesuré par rapport à TA position de référence
+  if(vis(L,15)&&vis(L,16)){const R=Math.abs(L[15].x-L[16].x)/sw;
+   if(cal.ref==null){
+    if(smooth>148){cal.v.push(R);const left=Math.ceil((40-cal.v.length)/13);show('Réglage : mains sous les épaules, bras tendus','ok');tips('Ne bouge pas… '+left);
+     if(cal.v.length>=40){const v2=[...cal.v].sort((a,b)=>a-b);cal.ref=v2[20];show('C’est réglé, à toi !','ok');tips('');speak('C’est réglé. À toi',true)}}
+    else{cal.v=[];show('Mets-toi en haut, bras tendus','ok');tips('Mains bien sous les épaules pour le réglage')}
+    return}
+   const q=R/cal.ref;if(st==='down')repR.push(q);
+   const hold=(k,cond)=>{pers[k]=cond?(pers[k]||0)+1:0;if(pers[k]>=6)live.push(k)};
+   hold('wide',q>1.22);hold('narrow',q<.82&&target?.e!=='pompes-ser')}
   // profondeur de face : de combien les épaules sont descendues vers les mains
   if(vis(L,15)&&vis(L,16)){const d=((L[15].y+L[16].y)-(L[11].y+L[12].y))/2/sw;if(st==='up')dTop=Math.max(dTop*.98,d);else dMin=Math.min(dMin,d)}
  }
@@ -302,7 +309,7 @@ const analyse=L=>{
  if(real.length){show(SHORT[real[0]],'bad');tips(ISSUE[real[0]]);speak(SHORT[real[0]])}
  // --- comptage ---
  if(st==='up'){
-  if(smooth<140){st='down';minA=smooth;dMin=9;issues=new Set(real);downSince=performance.now()}
+  if(smooth<140){st='down';minA=smooth;dMin=9;repR=[];issues=new Set(real);downSince=performance.now()}
   else if(!real.length){if(performance.now()-lastRep>2500&&seen>5){show(good+fix?'Continue !':'Descends !');tips(live.includes('?body')?'Je ne vois pas tes hanches ou tes pieds : recule':'')}}
  }else{minA=Math.min(minA,smooth);
   if(smooth>(side?152:148)){st='up';finishRep()}
@@ -356,6 +363,7 @@ const stop=()=>{running=false;stream?.getTracks().forEach(t=>t.stop());try{speec
  window.muscu?.done(target,good,fix,mode==='game'?best:0);
  if(good+fix)window.muscu?.err(`Bravo : ${good+fix} pompe${good+fix>1?'s':''}, dont ${good} parfaite${good>1?'s':''}.`)};
 $('cquit').onclick=stop;
+$('creset').onclick=()=>{good=0;fix=0;st='up';minA=180;issues=new Set();repR=[];$('cn').innerHTML='0';show('Compteur remis à 0','ok');tips('');speak('Compteur remis à zéro',true);if(G)gReset()};
 $('cvoice').onclick=()=>{voice=!voice;try{localStorage.setItem('cam-voice',voice?'1':'0')}catch(e){}$('cvoice').textContent=voice?'Voix : oui':'Voix : non'};
 </script>
 </body>
