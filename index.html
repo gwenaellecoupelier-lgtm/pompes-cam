@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pompes caméra</title>
+<style>
+:root{--red:#d92f23;--yel:#ffcf33;--ink:#f2f0eb}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e1430;color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+#stage{position:fixed;inset:0}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+video{transform:scaleX(-1)}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px max(20px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));background:linear-gradient(#0e1430,#3a1740);z-index:5;overflow:auto}
+h1{font-size:38px;line-height:1.05;margin:0}
+#menu p{margin:0;color:#c9c6d6}
+.b{min-height:56px;border:0;border-radius:14px;background:var(--red);color:#fff;font:800 18px system-ui,sans-serif;width:100%}
+.b.g{background:rgba(255,255,255,.12)}
+ol{margin:0;padding-left:20px;color:#c9c6d6}li{margin:4px 0}
+#hud{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:rgba(14,20,48,.82);display:none;text-align:center}
+#hud .n{font-size:64px;font-weight:800;line-height:1;color:var(--yel)}
+#msg{font-weight:700;font-size:19px;min-height:1.4em}
+#bar{position:fixed;right:12px;top:30%;height:40%;width:22px;border-radius:11px;background:rgba(255,255,255,.18);z-index:4;display:none;overflow:hidden}
+#bar i{position:absolute;left:0;right:0;bottom:0;background:#38d26a;height:0}
+#quit{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:6;display:none;min-height:44px;padding:0 14px;border-radius:10px;border:0;background:rgba(0,0,0,.45);color:#fff;font:700 15px system-ui}
+#stat{color:var(--yel);font-weight:700}
+</style>
+</head>
+<body>
+<div id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
+<div id="bar"><i id="bari"></i></div>
+<div id="hud"><div class="n" id="n">0</div><div id="lab">pompes</div><div id="msg">Mets-toi en position</div></div>
+<button id="quit">Quitter</button>
+<div id="menu">
+<h1>Pompes caméra</h1>
+<p>La caméra suit ton corps, compte tes pompes et te dit si elles sont bien faites.</p>
+<ol><li>Pose ton téléphone debout par terre, appuyé contre un objet, écran vers toi, à 1 m environ.</li><li>Tes épaules, tes coudes et tes mains doivent être visibles à l’écran.</li><li>Une pompe compte quand tu descends bas, coudes pliés, puis remontes bras tendus.</li></ol>
+<button class="b" id="bc">Compteur</button>
+<button class="b" id="bg">Jeu : la boule de feu</button>
+<p id="stat"></p>
+<p id="err"></p>
+<p style="font-size:13px">Tout reste sur ton téléphone : la vidéo n’est ni enregistrée ni envoyée.</p>
+</div>
+<script type="module">
+import {PoseLandmarker,FilesetResolver} from './vision_bundle.mjs';
+const $=i=>document.getElementById(i),v=$('v'),c=$('c'),x=c.getContext('2d');
+const LS='pompes-cam-v1';let rec={};try{rec=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
+const saveRec=()=>{try{localStorage.setItem(LS,JSON.stringify(rec))}catch(e){}};
+const showStat=()=>{$('stat').textContent=(rec.total?`Total : ${rec.total} pompes`:'')+(rec.best?` · Record du jeu : ${rec.best}`:'')+(rec.bestSet?` · Meilleure série : ${rec.bestSet}`:'')};showStat();
+let pose=null,mode=null,running=false,stream=null,ac=null;
+const tone=(f,d=.12)=>{try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
+const say=t=>{$('msg').textContent=t};
+// ----- détection -----
+const ang=(a,b,d)=>{const v1=[a.x-b.x,a.y-b.y],v2=[d.x-b.x,d.y-b.y];const k=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1);return Math.acos(Math.max(-1,Math.min(1,k)))*180/Math.PI};
+let st='up',minA=180,reps=0,lastRep=0,smooth=null,seen=0;
+const onRep=good=>{reps++;lastRep=performance.now();$('n').textContent=reps;tone(good?880:520);if(mode==='game')flap()};
+const analyse=L=>{
+ const vis=i=>(L[i].visibility??1)>.5;
+ const arms=[[11,13,15],[12,14,16]].filter(a=>a.every(vis));
+ if(!arms.length){seen=0;say('Je ne vois pas tes bras : recule un peu');return null}
+ seen++;
+ const a=arms.map(([s,e,w])=>ang(L[s],L[e],L[w])).reduce((p,q)=>p+q)/arms.length;
+ smooth=smooth==null?a:smooth*.6+a*.4;
+ const p=Math.max(0,Math.min(1,(smooth-75)/(165-75)));
+ $('bari').style.height=(100-p*100)+'%';
+ // tête penchée ? épaules de travers ?
+ const tilt=vis(11)&&vis(12)?Math.abs(L[11].y-L[12].y)/(Math.abs(L[11].x-L[12].x)||1):0;
+ if(st==='up'){if(smooth<130){st='down';minA=smooth}else if(performance.now()-lastRep>1500&&seen>5)say(reps?'Continue !':'Descends !')}
+ else{minA=Math.min(minA,smooth);
+  if(smooth>150){st='up';
+   if(minA<=100){onRep(true);say(tilt>.25?'Bonne profondeur, mais garde les épaules droites':'Parfait ! Bien descendu')}
+   else if(minA<=118){onRep(false);say('Pas mal, descends un peu plus bas')}
+   else say('Trop courte, pas comptée : plie plus les coudes')}
+  else if(smooth<=100)say('Bien bas, remonte !')}
+ return p};
+// ----- dessin du squelette -----
+const LINKS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]];
+const map=(p,W,H)=>{const vw=v.videoWidth,vh=v.videoHeight,s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;return[W-(p.x*vw*s+ox),p.y*vh*s+oy]};
+const drawSk=(L,W,H)=>{x.lineWidth=6;x.strokeStyle='rgba(80,150,255,.9)';x.fillStyle='#fff';
+ LINKS.forEach(([a,b])=>{if((L[a].visibility??1)<.5||(L[b].visibility??1)<.5)return;const[p,q]=[map(L[a],W,H),map(L[b],W,H)];x.beginPath();x.moveTo(...p);x.lineTo(...q);x.stroke()});
+ [0,11,12,13,14,15,16,23,24].forEach(i=>{if((L[i].visibility??1)<.5)return;const[p,q]=map(L[i],W,H);x.beginPath();x.arc(p,q,8,0,7);x.fillStyle='rgba(80,150,255,1)';x.fill();x.beginPath();x.arc(p,q,3.5,0,7);x.fillStyle='#fff';x.fill()})};
+// ----- jeu -----
+let G=null;
+const gReset=()=>{G={y:innerHeight*.45,vy:0,bars:[],score:0,over:false,parts:[],started:false}};
+const flap=()=>{if(!G)return;if(G.over){if(performance.now()-G.overAt>1200)gReset();return}G.started=true;G.vy=-Math.max(160,innerHeight*.24);for(let i=0;i<8;i++)G.parts.push({x:innerWidth*.25,y:G.y,vx:-40-Math.random()*60,vy:(Math.random()-.5)*80,l:1})};
+const gStep=(dt,now,W,H)=>{const cx=W*.25,R=Math.max(16,Math.min(W,H)*.045),speed=Math.max(60,W*.15),gap=Math.max(180,H*.38),bw=Math.max(46,W*.13);
+ if(G.started&&!G.over){G.vy=Math.min(G.vy+H*.08*dt,H*.1);G.y+=G.vy*dt;
+  if(!G.bars.length||G.bars[G.bars.length-1].x<W*.05)G.bars.push({x:W+bw,c:H*(.3+Math.random()*.35),p:false});
+  G.bars.forEach(b=>{b.x-=speed*dt;if(!b.p&&b.x+bw/2<cx){b.p=true;G.score++;tone(1200,.06)}if(Math.abs(b.x-cx)<bw/2+R*.8&&Math.abs(G.y-b.c)>gap/2-R*.8)G.over=true});
+  G.bars=G.bars.filter(b=>b.x>-bw);if(G.y>H-R||G.y<R)G.over=true;
+  if(G.over){G.overAt=now;tone(200,.4);if(G.score>(rec.best||0)){rec.best=G.score;saveRec()}}}
+ G.bars.forEach(b=>{const t=b.c-gap/2,u=b.c+gap/2;x.fillStyle='#b9c0cf';x.fillRect(b.x-bw*.14,0,bw*.28,t);x.fillRect(b.x-bw*.14,u,bw*.28,H-u);x.fillStyle='#d92f23';
+  [t-bw*.32,t-bw*.75,u,u+bw*.43].forEach(y=>{x.beginPath();x.roundRect(b.x-bw/2,y,bw,bw*.32,6);x.fill()});x.fillStyle='#ffcf33';x.fillRect(b.x-bw/2,t-4,bw,4);x.fillRect(b.x-bw/2,u,bw,4)});
+ G.parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt*1.6;x.globalAlpha=Math.max(0,p.l);x.fillStyle='#ff8a2a';x.beginPath();x.arc(p.x,p.y,R*.25*p.l+1,0,7);x.fill()});G.parts=G.parts.filter(p=>p.l>0);x.globalAlpha=1;
+ const y=G.y,f=x.createRadialGradient(cx-R*.3,y-R*.3,R*.2,cx,y,R*1.1);f.addColorStop(0,'#ffe066');f.addColorStop(.6,'#ff8a2a');f.addColorStop(1,'#d92f23');
+ x.fillStyle='rgba(255,138,42,.4)';x.beginPath();x.moveTo(cx-R*.6,y-R*.6);x.lineTo(cx-R*2.2,y+Math.sin(now/90)*R*.3);x.lineTo(cx-R*.6,y+R*.6);x.fill();
+ x.fillStyle=f;x.beginPath();x.arc(cx,y,R,0,7);x.fill();x.fillStyle='#fff';x.fillRect(cx-R,y-R*.55,R*2,R*.28);x.fillStyle='#151517';x.beginPath();x.arc(cx+R*.35,y-R*.05,R*.16,0,7);x.arc(cx+R*.75,y-R*.05,R*.13,0,7);x.fill();
+ x.textAlign='center';x.fillStyle='#fff';x.font='800 46px system-ui';x.fillText(G.score,W/2,70);
+ if(!G.started){x.font='700 20px system-ui';x.fillText('Fais une pompe pour décoller',W/2,H*.35)}
+ if(G.over){x.fillStyle='rgba(0,0,0,.5)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.font='800 38px system-ui';x.fillText('Touché !',W/2,H*.32);x.font='600 20px system-ui';x.fillText(`${G.score} barre${G.score>1?'s':''} · record ${rec.best||0}`,W/2,H*.39);x.fillStyle='#ffcf33';x.fillText('Une pompe pour rejouer',W/2,H*.46)}};
+// ----- boucle -----
+let last=0;
+const loop=now=>{if(!running)return;const r=devicePixelRatio||1,W=innerWidth,H=innerHeight;if(c.width!==W*r){c.width=W*r;c.height=H*r}x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);
+ const dt=Math.min(.05,(now-last)/1000||0);last=now;
+ if(v.readyState>=2){const res=pose.detectForVideo(v,now);const L=res.landmarks?.[0];if(L){analyse(L);drawSk(L,W,H)}else{seen=0;say('Je ne te vois pas')}}
+ if(mode==='game')gStep(dt,now,W,H);
+ requestAnimationFrame(loop)};
+const start=async m=>{mode=m;$('err').textContent='';try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+ try{
+  if(!pose){$('err').textContent='Chargement du suivi du corps…';const fs=await FilesetResolver.forVisionTasks(new URL('./',location.href).href);
+   pose=await PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'./pose.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1})}
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  v.srcObject=stream;await v.play();
+ }catch(e){$('err').textContent='Impossible de démarrer : '+(e.name==='NotAllowedError'?'autorise la caméra dans Safari (aA > Réglages du site web).':e.message);return}
+ reps=0;st='up';smooth=null;$('n').textContent=0;$('lab').textContent=m==='game'?'pompes · chaque pompe = un saut':'pompes';say('Mets-toi en position');
+ if(m==='game')gReset();else G=null;
+ $('menu').style.display='none';['hud','bar','quit'].forEach(i=>$(i).style.display='block');running=true;requestAnimationFrame(loop);
+ try{await navigator.wakeLock?.request('screen')}catch(e){}};
+const stop=()=>{running=false;stream?.getTracks().forEach(t=>t.stop());if(reps){rec.total=(rec.total||0)+reps;rec.bestSet=Math.max(rec.bestSet||0,reps);saveRec()}
+ showStat();$('err').textContent=reps?`Bravo : ${reps} pompe${reps>1?'s':''} ! Note-les dans ton programme.`:'';
+ $('menu').style.display='flex';['hud','bar','quit'].forEach(i=>$(i).style.display='none')};
+$('bc').onclick=()=>start('count');$('bg').onclick=()=>start('game');$('quit').onclick=stop;
+</script>
+</body>
+</html>
