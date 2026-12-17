@@ -153,10 +153,10 @@ const MUS={pecs:'Pectoraux',delts:'Épaules',triceps:'Triceps',biceps:'Biceps',a
 const EXM={pompes:['pecs','triceps','delts','abdos'],'pompes-dec':['pecs','delts','triceps'],dips:['triceps','pecs','delts'],'pompes-ser':['triceps','pecs'],rowing:['dos','biceps','delts'],superman:['lombaires','fessiers','dos'],'curl-lent':['biceps','avantbras'],marteau:['biceps','avantbras'],piquees:['delts','triceps'],laterales:['delts'],curl:['biceps','avantbras'],'ext-tri':['triceps'],squats:['quadri','fessiers','ischios'],pompes4:['pecs','triceps','delts','abdos'],fentes:['quadri','fessiers','ischios','mollets'],planche:['abdos','lombaires']};
 // Catégories de pompes. hands = écart des poignets divisé par ton écart de référence (mains sous les épaules)
 const CATS={
- classique:{n:'Classique',hands:[.88,1.12],m:['pecs','triceps','delts','abdos'],how:'Poignets sous les épaules, coudes à 30-45° du corps, corps droit, poitrine près du sol.'},
- diamant:{n:'Diamant',hands:[0,.5],m:['triceps','pecs','delts'],how:'Mains collées sous la poitrine, index et pouces qui se touchent en losange. Coudes près du corps. Travaille surtout les triceps.'},
- ecartees:{n:'Mains écartées',hands:[1.45,9],m:['pecs','delts'],how:'Mains à environ 2 fois la largeur des épaules. Moins de triceps, plus de pectoraux. Ne descends pas les coudes en T.'},
- sureleve:{n:'Pieds surélevés',hands:[.88,1.12],feet:true,m:['pecs','delts','triceps'],how:'Pieds sur la chaise, mains comme une classique. Plus dur : plus de poids sur les bras, cible le haut des pectoraux et les épaules.'},
+ classique:{n:'Classique',hands:[.82,1.2],m:['pecs','triceps','delts','abdos'],how:'Poignets sous les épaules, coudes à 30-45° du corps, corps droit, poitrine près du sol.'},
+ diamant:{n:'Diamant',hands:[0,.62],m:['triceps','pecs','delts'],how:'Mains collées sous la poitrine, index et pouces qui se touchent en losange. Coudes près du corps. Travaille surtout les triceps.'},
+ ecartees:{n:'Mains écartées',hands:[1.35,9],m:['pecs','delts'],how:'Mains à environ 2 fois la largeur des épaules. Moins de triceps, plus de pectoraux. Ne descends pas les coudes en T.'},
+ sureleve:{n:'Pieds surélevés',hands:[.82,1.2],feet:true,m:['pecs','delts','triceps'],how:'Pieds sur la chaise, mains comme une classique. Plus dur : plus de poids sur les bras, cible le haut des pectoraux et les épaules.'},
  piquee:{n:'Piquée',hands:null,pikeBody:true,m:['delts','triceps'],how:'Fesses en l’air, corps en V inversé, la tête descend entre les mains. Cible les épaules.'}};
 const EX_CAT={pompes:'classique',pompes4:'classique','pompes-dec':'sureleve','pompes-ser':'diamant',piquees:'piquee'};
 let camCat='classique';try{camCat=localStorage.getItem('cam-cat')||'classique'}catch(e){}
@@ -201,7 +201,7 @@ const renderProfil=()=>{const pl=plan(),imc=P.taille&&P.poids?(P.poids/((P.taill
   ${P.hist.length>1?`<div class="bars" style="height:70px">${P.hist.slice(-8).map(h=>{const mx=Math.max(...P.hist.map(x=>x.p)),mn=Math.min(...P.hist.map(x=>x.p));return `<div><em>${h.p}</em><span style="height:${mx>mn?20+(h.p-mn)/(mx-mn)*60:50}%"></span>${h.d.slice(5).split('-').reverse().join('/')}</div>`}).join('')}</div><p class="tip">Ton poids au fil du temps.</p>`:''}</div>
  <div class="card"><h3>Ton réglage</h3><p><b>${pl.o.n}</b> : ${pl.o.reps}. Repos de <b>${pl.o.rest} s</b> entre les séries. ${pl.o.tempo}</p><ul>${pl.list.map(x=>`<li>${x}</li>`).join('')}</ul></div>`};
 const stamp=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const VIEWS=[{id:'profil',label:'Mon profil'},...SESSIONS.map(s=>({id:s.id,label:s.name})),{id:'camera',label:'Caméra'},{id:'progres',label:'Progrès'},{id:'conseils',label:'Conseils'}];
+const VIEWS=[{id:'profil',label:'Mon profil'},...SESSIONS.map(s=>({id:s.id,label:s.name})),{id:'progres',label:'Progrès'},{id:'conseils',label:'Conseils'}];
 
 // ---------- Dates ----------
 const wk=d=>{const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());const day=(t.getDay()+6)%7;t.setDate(t.getDate()-day+3);const y=t.getFullYear();const f=new Date(y,0,4);const n=1+Math.round(((t-f)/864e5-3+((f.getDay()+6)%7))/7);return y+'-S'+String(n).padStart(2,'0')};
@@ -233,6 +233,9 @@ const renderSession=s=>{const cur=S(CUR,s.id);const old=(weeks[PREV]||{})[s.id]?
  return `<h2>${s.name} : ${s.title}</h2><p class="sub">Coche chaque série et note tes répétitions. Le minuteur de ${REST} s démarre tout seul.</p>
  <div class="plan"><b>Ton réglage (${pl.o.n.toLowerCase()})</b> : ${pl.o.reps}, repos ${pl.o.rest} s. ${pl.o.tempo}</div>
  <div class="card"><h3>Muscles travaillés</h3>${body(mu,pl.z)}</div>
+ ${s.ex.some(e=>CAM_EX.includes(e.id))?`<div class="card"><h3>Caméra pour les pompes</h3><div class="row2" style="margin-top:10px"><button class="btn ${camView==='face'?'':'ghost'}" data-cv="face">Téléphone de face</button><button class="btn ${camView==='cote'?'':'ghost'}" data-cv="cote">Téléphone de côté</button></div>
+ <p class="tip" style="margin-top:10px">${camView==='cote'?'De côté, à 1,5 à 2 m, tout le corps visible : je vérifie le dos, la tête, la descente et les pieds surélevés.':'De face, à 1 m, épaules, coudes et mains visibles : je vérifie la position des mains et la descente.'} Appuie sur « Compter avec la caméra » sur un exercice : la catégorie est choisie toute seule et ta série se remplit.</p>
+ <button class="btn ghost" id="camgame">Jeu : la boule de feu</button><p class="tip" id="camerr"></p></div>`:''}
  <div class="card warm"><h3>Échauffement, 3 min</h3><ul>${WARM.map(x=>`<li>${x}</li>`).join('')}</ul></div>
  ${s.ex.map(e=>{const all=[...Array(NS(e)).keys()].every(i=>cur.sets[e.id+'-'+i]?.c);return `<div class="card ${all?'done':''}"><div class="ex-h"><h3>${e.n}</h3><span class="tgt">${NS(e)} × ${e.t}</span></div><p class="tip">${e.tip}${EX_CAT[e.id]?' <b>Catégorie caméra : '+CATS[EX_CAT[e.id]].n+'.</b>':''}</p>${CAM_EX.includes(e.id)?`<button class="rest-btn" style="margin-bottom:8px" data-cam="${e.id}" data-s="${s.id}" data-cat="${EX_CAT[e.id]||'classique'}">Compter avec la caméra</button>`:''}
  ${[...Array(NS(e)).keys()].map(i=>{const k=e.id+'-'+i,v=cur.sets[k]||{},o=old[k]?.r;return `<div class="set"><input type="checkbox" id="c-${s.id}-${k}" data-s="${s.id}" data-k="${k}" ${v.c?'checked':''} aria-label="Série ${i+1} faite"><label for="c-${s.id}-${k}">Série ${i+1}<small>${o!=null&&o!==''?'Semaine dernière : '+esc(o)+(e.u?' s':''):'Objectif : '+e.t}</small></label><input type="number" inputmode="numeric" min="0" max="999" id="r-${s.id}-${k}" data-s="${s.id}" data-k="${k}" placeholder="${e.u?'sec':'reps'}" value="${v.r??''}" aria-label="${e.u?'Secondes':'Répétitions'} série ${i+1}"></div>`}).join('')}</div>`}).join('')}
@@ -242,7 +245,7 @@ const total=(k,s,e)=>{const x=(weeks[k]||{})[s]?.sets||{};let t=0;for(let i=0;i<
 const renderProgress=()=>{const ks=prevWeeks(8);const done=ks.map(k=>SESSIONS.filter(s=>(weeks[k]||{})[s.id]?.done).length);const tot=Object.keys(weeks).reduce((a,k)=>a+SESSIONS.filter(s=>weeks[k][s.id]?.done).length,0);
  const p=SESSIONS[0].ex[0];const pNow=total(CUR,'s1',p),pPrev=total(PREV,'s1',p);
  return `<h2>Tes progrès</h2><p class="sub">Total des répétitions par semaine, sur les 8 dernières semaines. La barre rouge, c’est cette semaine.</p>
- <div class="stats"><div class="card"><div class="big">${done[7]}/4</div><small>séances cette semaine</small></div><div class="card"><div class="big">${tot}</div><small>séances au total</small></div><div class="card"><div class="big">${pNow||'–'}</div><small>pompes (séance 1)${pPrev?', avant '+pPrev:''}</small></div></div>
+ ${(()=>{const c=camStats(),bs=Math.max(0,...Object.values(weeks).map(w=>w.cam?.best||0));return `<div class="stats"><div class="card"><div class="big">${c.good||0}</div><small>pompes parfaites à la caméra cette semaine</small></div><div class="card"><div class="big">${c.fix||0}</div><small>pompes à corriger</small></div><div class="card"><div class="big">${bs}</div><small>record du jeu</small></div></div>`})()}<div class="stats"><div class="card"><div class="big">${done[7]}/4</div><small>séances cette semaine</small></div><div class="card"><div class="big">${tot}</div><small>séances au total</small></div><div class="card"><div class="big">${pNow||'–'}</div><small>pompes (séance 1)${pPrev?', avant '+pPrev:''}</small></div></div>
  ${SESSIONS.map(s=>`<h3 style="margin:18px 0 8px">${s.name} : ${s.title}</h3>`+s.ex.map(e=>{const v=ks.map(k=>total(k,s.id,e));const m=Math.max(1,...v);return `<div class="card"><div class="ex-h"><h3 style="font-size:16px">${e.n}</h3><span class="tgt">${v[7]||0}${e.u?' s':''}</span></div><div class="bars">${v.map((x,i)=>`<div class="${i===7?'cur':''}"><em>${x||''}</em><span style="height:${x/m*70}%"></span>S${ks[i].split('-S')[1]}</div>`).join('')}</div></div>`}).join('')).join('')}`};
 const renderTips=()=>`<h2>Les conseils</h2><p class="sub">À ton âge, l’alimentation et le sommeil comptent autant que les séances.</p>${TIPS.map(t=>`<div class="card"><h3>${t.h}</h3><ul>${t.p.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}`;
 const render=()=>{renderTabs();renderWeek();const s=SESSIONS.find(x=>x.id===view);$('view').innerHTML=s?renderSession(s):view==='profil'?renderProfil():view==='camera'?renderCam():view==='progres'?renderProgress():renderTips()};
@@ -272,7 +275,7 @@ const renderCam=()=>{const c=camStats();const best=Math.max(0,...Object.values(w
 // ---------- Événements ----------
 document.addEventListener('click',e=>{const b=e.target.closest('nav button');if(b){view=b.dataset.v;history.replaceState(null,'','#'+view);render();scrollTo(0,0);return}
  if(e.target.id==='restnow')startRest();
- if(e.target.id==='camcount')window.camStart?.('count',{cat:camCat});if(e.target.id==='camgame')window.camStart?.('game',{cat:camCat});
+ if(e.target.id==='camcount')window.camStart?.('count',{cat:camCat});if(e.target.id==='camgame')window.camStart?.('game',{cat:'classique'});
  const cs=e.target.closest('[data-catsel]');if(cs){camCat=cs.dataset.catsel;try{localStorage.setItem('cam-cat',camCat)}catch(x){}render()}
  const ob=e.target.closest('[data-obj]');if(ob){P.objectif=ob.dataset.obj;REST=plan().o.rest;saveP();render()}
  const zb=e.target.closest('[data-zone]');if(zb){const k=zb.dataset.zone;P.zones=P.zones.includes(k)?P.zones.filter(x=>x!==k):[...P.zones,k];saveP();render()}
@@ -335,7 +338,7 @@ const finishRep=()=>{
  if(!deep)issues.add('shallow');
  let detected=null;const C=window.muscu?.cats?.[catId];
  if(!side0&&C?.hands&&repR.length>3){const r=[...repR].sort((a,b)=>a-b)[repR.length>>1];
-  detected=r<=.5?'diamant':(r>=.88&&r<=1.12)?'classique':r>=1.45?'ecartees':null;
+  detected=r<=.62?'diamant':(r>=.8&&r<=1.22)?'classique':r>=1.35?'ecartees':null;
   const want=catId==='sureleve'?'classique':catId;
   if(detected!==want){issues.delete('wide');issues.delete('narrow');issues.delete('dIn');issues.delete('dOut');
    if(!detected)issues.add('between');else issues.add('was_'+detected)}}
@@ -380,7 +383,7 @@ const analyse=L=>{
     else{cal.v=[];show('Mets-toi en haut, bras tendus','ok');tips('Mains bien sous les épaules pour le réglage')}
     return}
    const q=R/cal.ref;if(st==='down')repR.push(q);
-   const hold=(k,cond)=>{pers[k]=cond?(pers[k]||0)+1:0;if(pers[k]>=4)live.push(k)};
+   const hold=(k,cond)=>{pers[k]=cond?(pers[k]||0)+1:0;if(pers[k]>=7)live.push(k)};
    const C=window.muscu?.cats?.[catId]||{};const band=C.hands;
    if(band){if(catId==='diamant'){hold('dIn',q>band[1])}else if(catId==='ecartees'){hold('dOut',q<band[0])}else{hold('wide',q>band[1]);hold('narrow',q<band[0])}}}
   // profondeur de face : de combien les épaules sont descendues vers les mains
