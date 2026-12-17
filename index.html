@@ -43,7 +43,7 @@ ol{margin:0;padding-left:20px;color:#c9c6d6}li{margin:4px 0}
 <p style="font-size:13px">Tout reste sur ton téléphone : la vidéo n’est ni enregistrée ni envoyée.</p>
 </div>
 <script type="module">
-import {PoseLandmarker,FilesetResolver} from './vision_bundle.mjs';
+import {PoseLandmarker,FilesetResolver} from './index.mjs';
 const $=i=>document.getElementById(i),v=$('v'),c=$('c'),x=c.getContext('2d');
 const LS='pompes-cam-v1';let rec={};try{rec=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
 const saveRec=()=>{try{localStorage.setItem(LS,JSON.stringify(rec))}catch(e){}};
