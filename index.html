@@ -96,13 +96,74 @@ ul{padding-left:20px}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
 .grid3 label{font-size:14px;font-weight:600;color:var(--mute)}.grid3 input{margin-top:4px;color:var(--ink)}
 .plan{background:light-dark(#fff4d6,#2b2614);border:1px solid var(--yel);border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+#auth{position:fixed;inset:0;z-index:50;background:var(--red);color:#fff;overflow:auto;padding:40px 20px calc(30px + env(safe-area-inset-bottom))}
+#auth .aw{max-width:420px;margin:0 auto}#auth p{margin:6px 0 18px}#auth label{display:block;font-weight:700;margin-bottom:12px}
+#auth input{display:block;width:100%;height:48px;margin-top:6px;border-radius:12px;border:0;padding:0 14px;font:600 17px Archivo,sans-serif;background:#fff;color:#151517}
+#auth .btn{background:#151517}#auth .btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}#aerr{color:#ffe066;font-weight:700;min-height:1.2em}
+#auth .anote{font-size:13px;opacity:.85;margin-top:16px}html.locked body>*:not(#auth){display:none}
+.who{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:14px;opacity:.95}.who button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;font:600 14px Archivo,sans-serif}
 </style>
 </head>
 <body>
+<div id="auth" hidden><div class="aw">
+<h1>Mon programme muscu</h1><p id="asub">Connecte-toi pour retrouver tes séances.</p>
+<form id="aform" autocomplete="on">
+<label>Nom d’utilisateur<input id="auser" name="username" autocomplete="username" autocapitalize="none" required maxlength="30"></label>
+<label>Mot de passe<input id="apass" name="password" type="password" autocomplete="current-password" required minlength="4"></label>
+<label id="a2w" hidden>Confirme le mot de passe<input id="apass2" type="password" autocomplete="new-password"></label>
+<p id="aerr" role="alert"></p>
+<button class="btn" id="ago" type="submit">Se connecter</button>
+<button class="btn ghost" id="aswitch" type="button">Créer un compte</button>
+</form>
+<p class="anote">Le compte est enregistré sur ce téléphone seulement. Le mot de passe est chiffré et ne peut pas être récupéré : retiens-le bien.</p>
+</div></div>
+<script>
+{
+// Comptes locaux : chaque utilisateur a ses propres clés de stockage (préfixe u:nom:)
+const st=Storage.prototype,G=st.getItem,S=st.setItem,D=st.removeItem;
+const raw={get:k=>{try{return G.call(localStorage,k)}catch(e){return null}},set:(k,v)=>{try{S.call(localStorage,k,v)}catch(e){}},del:k=>{try{D.call(localStorage,k)}catch(e){}}};
+const cur=raw.get('auth-current');
+const pre='u:'+(cur||'__aucun')+':';
+const own=k=>/^auth-/.test(k)?k:pre+k;
+st.getItem=function(k){return this===localStorage?G.call(this,own(k)):G.call(this,k)};
+st.setItem=function(k,v){return this===localStorage?S.call(this,own(k),v):S.call(this,k,v)};
+st.removeItem=function(k){return this===localStorage?D.call(this,own(k)):D.call(this,k)};
+window.authUser=cur;
+const users=()=>{try{return JSON.parse(raw.get('auth-users')||'{}')}catch(e){return{}}};
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const hash=async(pw,salt)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:150000,hash:'SHA-256'},k,256))};
+if(!cur){
+ const $=i=>document.getElementById(i);let signup=!Object.keys(users()).length;
+ const mode=()=>{$('a2w').hidden=!signup;$('ago').textContent=signup?'Créer mon compte':'Se connecter';$('aswitch').textContent=signup?'J’ai déjà un compte':'Créer un compte';$('apass').autocomplete=signup?'new-password':'current-password';$('asub').textContent=signup?'Choisis un nom d’utilisateur et un mot de passe.':'Connecte-toi pour retrouver tes séances.';$('aerr').textContent=''};
+ document.addEventListener('DOMContentLoaded',()=>{document.documentElement.classList.add('locked');$('auth').hidden=false;mode();
+  $('aswitch').onclick=()=>{signup=!signup;mode()};
+  $('aform').onsubmit=async e=>{e.preventDefault();const n=$('auser').value.trim().toLowerCase(),p=$('apass').value,u=users();
+   if(!/^[a-z0-9._-]{2,30}$/.test(n)){$('aerr').textContent='Nom : 2 à 30 lettres, chiffres, points ou tirets, sans espace.';return}
+   if(!crypto?.subtle){$('aerr').textContent='Ton navigateur ne permet pas de chiffrer le mot de passe.';return}
+   $('ago').disabled=true;
+   try{
+    if(signup){
+     if(u[n]){$('aerr').textContent='Ce nom est déjà pris.';return}
+     if(p.length<4){$('aerr').textContent='Mot de passe : au moins 4 caractères.';return}
+     if(p!==$('apass2').value){$('aerr').textContent='Les deux mots de passe ne sont pas pareils.';return}
+     const salt=hex(crypto.getRandomValues(new Uint8Array(16)));u[n]={salt,hash:await hash(p,salt),at:Date.now()};
+     // le premier compte récupère les données déjà présentes sur le téléphone
+     if(!Object.keys(users()).length){for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&!/^(auth-|u:)/.test(k)){raw.set('u:'+n+':'+k,raw.get(k))}}}
+     raw.set('auth-users',JSON.stringify(u));
+    }else{
+     const a=u[n];if(!a||await hash(p,a.salt)!==a.hash){$('aerr').textContent='Nom ou mot de passe incorrect.';return}
+    }
+    raw.set('auth-current',n);location.reload();
+   }finally{$('ago').disabled=false}}});
+}
+window.authLogout=()=>{raw.del('auth-current');location.reload()};
+}
+</script>
 <header><div class="wrap">
 <h1>Mon programme muscu</h1>
 <p id="hsub">4 séances de 20 min par semaine, au poids du corps</p>
 <div class="week" id="week"></div>
+<div class="who" id="who"></div>
 </div></header>
 <nav><div class="wrap" id="tabs"></div></nav>
 <main><div class="wrap" id="view"></div>
@@ -153,10 +214,10 @@ const MUS={pecs:'Pectoraux',delts:'Épaules',triceps:'Triceps',biceps:'Biceps',a
 const EXM={pompes:['pecs','triceps','delts','abdos'],'pompes-dec':['pecs','delts','triceps'],dips:['triceps','pecs','delts'],'pompes-ser':['triceps','pecs'],rowing:['dos','biceps','delts'],superman:['lombaires','fessiers','dos'],'curl-lent':['biceps','avantbras'],marteau:['biceps','avantbras'],piquees:['delts','triceps'],laterales:['delts'],curl:['biceps','avantbras'],'ext-tri':['triceps'],squats:['quadri','fessiers','ischios'],pompes4:['pecs','triceps','delts','abdos'],fentes:['quadri','fessiers','ischios','mollets'],planche:['abdos','lombaires']};
 // Catégories de pompes. hands = écart des poignets divisé par ton écart de référence (mains sous les épaules)
 const CATS={
- classique:{n:'Classique',hands:[.82,1.2],m:['pecs','triceps','delts','abdos'],how:'Poignets sous les épaules, coudes à 30-45° du corps, corps droit, poitrine près du sol.'},
- diamant:{n:'Diamant',hands:[0,.62],m:['triceps','pecs','delts'],how:'Mains collées sous la poitrine, index et pouces qui se touchent en losange. Coudes près du corps. Travaille surtout les triceps.'},
- ecartees:{n:'Mains écartées',hands:[1.35,9],m:['pecs','delts'],how:'Mains à environ 2 fois la largeur des épaules. Moins de triceps, plus de pectoraux. Ne descends pas les coudes en T.'},
- sureleve:{n:'Pieds surélevés',hands:[.82,1.2],feet:true,m:['pecs','delts','triceps'],how:'Pieds sur la chaise, mains comme une classique. Plus dur : plus de poids sur les bras, cible le haut des pectoraux et les épaules.'},
+ classique:{n:'Classique',hands:[.72,1.32],m:['pecs','triceps','delts','abdos'],how:'Poignets sous les épaules, coudes à 30-45° du corps, corps droit, poitrine près du sol.'},
+ diamant:{n:'Diamant',hands:[0,.7],m:['triceps','pecs','delts'],how:'Mains collées sous la poitrine, index et pouces qui se touchent en losange. Coudes près du corps. Travaille surtout les triceps.'},
+ ecartees:{n:'Mains écartées',hands:[1.4,9],m:['pecs','delts'],how:'Mains à environ 2 fois la largeur des épaules. Moins de triceps, plus de pectoraux. Ne descends pas les coudes en T.'},
+ sureleve:{n:'Pieds surélevés',hands:[.72,1.32],feet:true,m:['pecs','delts','triceps'],how:'Pieds sur la chaise, mains comme une classique. Plus dur : plus de poids sur les bras, cible le haut des pectoraux et les épaules.'},
  piquee:{n:'Piquée',hands:null,pikeBody:true,m:['delts','triceps'],how:'Fesses en l’air, corps en V inversé, la tête descend entre les mains. Cible les épaules.'}};
 const EX_CAT={pompes:'classique',pompes4:'classique','pompes-dec':'sureleve','pompes-ser':'diamant',piquees:'piquee'};
 let camCat='classique';try{camCat=localStorage.getItem('cam-cat')||'classique'}catch(e){}
@@ -313,6 +374,7 @@ window.muscu={camView:()=>camView,cats:CATS,
  err:t=>{const el=document.getElementById('camerr');if(el)el.textContent=t;else alertBox(t)}};
 const alertBox=t=>{setSync(t)};
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.some(v=>v.id===h)){view=h;render()}});
+if(window.authUser){$('who').innerHTML='';const sp=document.createElement('span');sp.textContent='Connecté : '+window.authUser;const lb=document.createElement('button');lb.textContent='Se déconnecter';lb.onclick=()=>window.authLogout();$('who').append(sp,lb)}
 render();
 
 // ---------- Sauvegarde sur le compte ----------
@@ -362,7 +424,7 @@ const finishRep=()=>{
  if(!deep)issues.add('shallow');
  let detected=null;const C=window.muscu?.cats?.[catId];
  if(!side0&&C?.hands&&repR.length>3){const r=[...repR].sort((a,b)=>a-b)[repR.length>>1];
-  detected=r<=.62?'diamant':(r>=.8&&r<=1.22)?'classique':r>=1.35?'ecartees':null;
+  detected=r<=.7?'diamant':(r>=.72&&r<=1.34)?'classique':r>=1.4?'ecartees':null;
   const want=catId==='sureleve'?'classique':catId;
   if(detected!==want){issues.delete('wide');issues.delete('narrow');issues.delete('dIn');issues.delete('dOut');
    if(!detected)issues.add('between');else issues.add('was_'+detected)}}
@@ -407,7 +469,7 @@ const analyse=L=>{
     else{cal.v=[];show('Mets-toi en haut, bras tendus','ok');tips('Mains bien sous les épaules pour le réglage')}
     return}
    const q=R/cal.ref;if(st==='down')repR.push(q);
-   const hold=(k,cond)=>{pers[k]=cond?(pers[k]||0)+1:0;if(pers[k]>=7)live.push(k)};
+   const hold=(k,cond)=>{pers[k]=cond?(pers[k]||0)+1:0;if(pers[k]>=10)live.push(k)};
    const C=window.muscu?.cats?.[catId]||{};const band=C.hands;
    if(band){if(catId==='diamant'){hold('dIn',q>band[1])}else if(catId==='ecartees'){hold('dOut',q<band[0])}else{hold('wide',q>band[1]);hold('narrow',q<band[0])}}}
   // profondeur de face : de combien les épaules sont descendues vers les mains
