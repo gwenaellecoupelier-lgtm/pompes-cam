@@ -11,3 +11,5 @@ Les fichiers sont les aperçus MP3 haute qualité de Freesound, pas les originau
 | `whoosh-inverse.mp3` | Backwards Whoosh | SlavicMagic | 0.661 s | https://freesound.org/people/SlavicMagic/sounds/446010 | CC0 1.0 |
 | `whoosh-1.mp3` | Whoosh #1 | Kinoton | 0.8 s | https://freesound.org/people/Kinoton/sounds/427823 | CC0 1.0 |
 | `whoosh-bambou.mp3` | Whoosh Bamboo 4 | Sadiquecat | 0.755 s | https://freesound.org/people/Sadiquecat/sounds/706679 | CC0 1.0 |
+
+Modification : volume égalisé à environ -20 LUFS (sonie momentanée maximale) par simple gain, puis réencodage en MP3 192 kbit/s.
